@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}lasso{% endblock %}
+
+{% block nav_extra %}
+<form method="post" action="/logout" class="logout-form">
+  <button type="submit" class="btn-ghost">logout</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<section class="card" id="downloader">
+  <div class="mode-tabs" role="tablist">
+    <button class="tab active" data-mode="video" role="tab" aria-selected="true">video</button>
+    <button class="tab" data-mode="audio" role="tab" aria-selected="false">audio</button>
+    <button class="tab" data-mode="clip" role="tab" aria-selected="false">clip</button>
+  </div>
+
+  <!-- Video / Audio form -->
+  <form id="download-form" class="dl-form" autocomplete="off">
+    <input
+      type="url"
+      id="url-input"
+      name="url"
+      placeholder="paste a URL…"
+      required
+      spellcheck="false"
+    />
+    <button type="submit" id="dl-btn">download</button>
+  </form>
+
+  <!-- Clip form -->
+  <form id="clip-form" class="dl-form hidden" autocomplete="off">
+    <input
+      type="url"
+      id="clip-url-input"
+      name="url"
+      placeholder="paste a URL…"
+      required
+      spellcheck="false"
+    />
+    <button type="submit" id="fetch-btn">fetch</button>
+  </form>
+
+  <!-- Progress area -->
+  <div id="progress-area" class="hidden">
+    <div id="progress-spinner" class="spinner hidden"></div>
+    <div id="progress-bar-wrap" class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="progress-meta">
+      <span id="progress-pct">0%</span>
+      <span id="progress-speed"></span>
+      <span id="progress-eta"></span>
+    </div>
+    <p id="progress-msg" class="progress-msg"></p>
+  </div>
+
+  <!-- Clip editor (revealed after fetch completes) -->
+  <div id="clip-editor" class="hidden">
+    <video id="clip-preview" controls></video>
+    <div class="clip-times">
+      <div class="time-field">
+        <label for="clip-start">start</label>
+        <input type="text" id="clip-start" placeholder="00:00:00" pattern="^\d{2}:\d{2}:\d{2}$" />
+      </div>
+      <div class="time-field">
+        <label for="clip-end">end</label>
+        <input type="text" id="clip-end" placeholder="00:00:00" pattern="^\d{2}:\d{2}:\d{2}$" />
+      </div>
+      <button id="clip-btn">clip &amp; download</button>
+    </div>
+    <p id="clip-msg" class="progress-msg"></p>
+  </div>
+</section>
+
+<!-- Session dashboard -->
+<section id="dashboard" class="dashboard hidden">
+  <h2 class="dashboard-title">this session</h2>
+  <ul id="dashboard-list"></ul>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.LASSO = { ttlMinutes: {{ ttl_minutes }} };
+</script>
+<script src="/static/app.js"></script>
+{% endblock %}
