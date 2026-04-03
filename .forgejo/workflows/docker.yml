@@ -21,6 +21,7 @@ jobs:
       - name: Derive image tags
         id: meta
         run: |
+          echo "GITHUB_REF=${GITHUB_REF}"
           IMAGE=forgejo.patilla.es/patillacode/lasso
           TAGS="${IMAGE}:latest"
           # If this is a version tag (v1.2.3), also tag with the version number
@@ -28,6 +29,7 @@ jobs:
             VERSION="${GITHUB_REF#refs/tags/}"
             TAGS="${TAGS},${IMAGE}:${VERSION}"
           fi
+          echo "Final tags: ${TAGS}"
           echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
