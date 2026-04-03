@@ -26,7 +26,7 @@ build:
 
 # Build and run a single container from the local image (reads .env)
 run: build
-    mkdir -p downloads data && chown 1000:1000 data
+    mkdir -p downloads data
     docker run --rm -p 8080:8080 \
         --env-file .env \
         -v "$(pwd)/downloads:${DOWNLOAD_DIR}" \
