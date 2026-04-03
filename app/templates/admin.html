@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}lasso — admin{% endblock %}
+
+{% block nav_extra %}
+<form method="post" action="/logout" style="margin:0;">
+  <button type="submit" class="btn-ghost">logout</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2 class="dashboard-title">guest passwords</h2>
+
+  {% if error %}
+  <p style="color:var(--danger);font-size:0.85rem;margin-bottom:0.75rem;">{{ error }}</p>
+  {% endif %}
+
+  {% if labels %}
+  <ul id="password-list" style="list-style:none;display:flex;flex-direction:column;gap:0.5rem;padding:0;">
+    {% for label in labels %}
+    <li class="dl-item">
+      <span class="dl-item-title">{{ label }}</span>
+      <button
+        class="btn-ghost"
+        style="color:var(--danger);border-color:var(--danger);"
+        data-label="{{ label }}"
+        onclick="revokePassword(this)"
+      >revoke</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p style="color:var(--muted);font-size:0.85rem;">no guest passwords yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="dashboard-title">add password</h2>
+  <form method="post" action="/admin/passwords" class="login-form">
+    <input
+      type="text"
+      name="label"
+      placeholder="label (e.g. alice)"
+      required
+      autocomplete="off"
+    />
+    <input
+      id="password-input"
+      type="text"
+      name="password"
+      placeholder="password"
+      required
+      autocomplete="new-password"
+    />
+    <button type="button" class="btn-ghost" onclick="generatePassword()">generate</button>
+    <button type="submit">add</button>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function generatePassword() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  document.getElementById('password-input').value =
+    Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function revokePassword(btn) {
+  const label = btn.dataset.label;
+  if (!confirm(`Revoke password for "${label}"?`)) return;
+  btn.disabled = true;
+  const resp = await fetch(`/admin/passwords/${encodeURIComponent(label)}`, { method: 'DELETE' });
+  if (resp.ok) {
+    btn.closest('li').remove();
+  } else {
+    btn.disabled = false;
+    alert('Failed to revoke password.');
+  }
+}
+</script>
+{% endblock %}
