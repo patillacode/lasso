@@ -20,6 +20,7 @@ jobs:
 
       - name: Derive image tags
         id: meta
+        shell: bash
         run: |
           echo "GITHUB_REF=${GITHUB_REF}"
           IMAGE=forgejo.patilla.es/patillacode/lasso
