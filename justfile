@@ -1,6 +1,8 @@
 # lasso — development recipes
 # Requires: just (https://github.com/casey/just)
 
+set dotenv-load := true
+
 # List available recipes
 default:
     @just --list
@@ -24,9 +26,10 @@ build:
 
 # Build and run a single container from the local image (reads .env)
 run: build
+    mkdir -p downloads
     docker run --rm -p 8080:8080 \
         --env-file .env \
-        -v lasso-downloads:/tmp/ytdl \
+        -v "$(pwd)/downloads:${DOWNLOAD_DIR}" \
         lasso
 
 # ── Docker Compose (published image) ─────────────────────────────────────────

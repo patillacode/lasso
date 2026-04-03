@@ -20,8 +20,8 @@ RUN uv sync --no-dev --frozen --no-editable
 # Copy application
 COPY app/ ./app/
 
-# Temp download dir
-RUN mkdir -p /tmp/ytdl && chown lasso:lasso /tmp/ytdl
+# Hand ownership of the whole app to the non-root user
+RUN chown -R lasso:lasso /app
 
 USER lasso
 

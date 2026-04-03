@@ -6,8 +6,7 @@ services:
     env_file:
       - .env
     volumes:
-      - downloads:/tmp/ytdl
+      # Left side (./downloads) is where files appear on your machine.
+      # Right side must match DOWNLOAD_DIR in your .env.
+      - ./downloads:/tmp/lasso
     restart: unless-stopped
-
-volumes:
-  downloads:

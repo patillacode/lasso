@@ -14,7 +14,7 @@ uv.lock
 .env
 
 # Downloads (temp files)
-/tmp/ytdl/
+downloads/
 
 # Claude Code
 .claude/settings.local.json

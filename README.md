@@ -6,7 +6,7 @@ A self-hosted web UI for downloading videos and audio from YouTube and hundreds 
 
 ## Features
 
-- **Download video** — best available quality, merged with ffmpeg
+- **Download video** — H.264/AAC MP4, natively playable on macOS and Windows
 - **Download audio** — extracted as MP3 at 192 kbps
 - **Clip** — fetch a video, preview it in-browser, set start/end times, download the trimmed clip
 - **Session dashboard** — tracks your downloads for the current session with TTL countdown
@@ -23,8 +23,9 @@ A self-hosted web UI for downloading videos and audio from YouTube and hundreds 
 docker run -p 8080:8080 \
   -e APP_PASSWORD=secret \
   -e SECRET_KEY=$(openssl rand -hex 32) \
-  -v lasso-downloads:/tmp/ytdl \
-  lasso
+  -e DOWNLOAD_DIR=/tmp/lasso \
+  -v ./downloads:/tmp/lasso \
+  forgejo.patilla.es/patillacode/lasso:latest
 ```
 
 Open [http://localhost:8080](http://localhost:8080), log in with the password you set, and start downloading.
@@ -35,11 +36,12 @@ Open [http://localhost:8080](http://localhost:8080), log in with the password yo
 
 ## Self-hosting with Docker Compose
 
-**1. Clone and set up your environment**
+**1. Create a folder and set up your environment**
 
 ```bash
-git clone <this-repo>
-cd lasso
+mkdir lasso && cd lasso
+curl -O https://forgejo.patilla.es/patillacode/lasso/raw/branch/main/.env.example
+curl -O https://forgejo.patilla.es/patillacode/lasso/raw/branch/main/docker-compose.yml
 cp .env.example .env
 ```
 
@@ -51,6 +53,12 @@ APP_PASSWORD=your-strong-password-here
 SECRET_KEY=run-openssl-rand-hex-32-and-paste-here
 ```
 
+Generate a secure `SECRET_KEY`:
+
+```bash
+openssl rand -hex 32
+```
+
 **3. Start**
 
 ```bash
@@ -59,12 +67,32 @@ docker compose up -d
 
 Open [http://localhost:8080](http://localhost:8080).
 
-**4. Update**
+Downloaded files appear in a `downloads/` folder next to your `docker-compose.yml` — no digging through Docker internals.
+
+**4. Update to the latest version**
 
 ```bash
-docker compose down
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d --force-recreate
+```
+
+---
+
+## Downloaded files
+
+Files are stored in `./downloads/` (a folder created next to your `docker-compose.yml`). Each job gets its own subdirectory named by job ID. Files are automatically deleted after `FILE_TTL_MINUTES` minutes (default: 30).
+
+### Migrating from an older named volume
+
+If you ran lasso before this bind-mount setup, your files are in a Docker-managed named volume:
+
+```bash
+# Find the volume
+docker volume ls
+
+# See where it lives on disk
+docker volume inspect lasso_downloads
+# look for the "Mountpoint" field — files are in that path
 ```
 
 ---
@@ -74,14 +102,12 @@ docker compose up -d --build
 **Requirements:** Python 3.12+, [uv](https://docs.astral.sh/uv/), ffmpeg
 
 ```bash
-git clone <this-repo>
+git clone https://forgejo.patilla.es/patillacode/lasso
 cd lasso
-cp .env.example .env        # edit .env as needed
-uv sync                     # install dependencies
-uv run uvicorn app.main:app --reload
+just install   # installs deps + creates .env from example
+# edit .env
+just dev       # starts dev server on :8080 with hot reload
 ```
-
-Open [http://localhost:8080](http://localhost:8080).
 
 ---
 
@@ -92,16 +118,10 @@ Open [http://localhost:8080](http://localhost:8080).
 | `PASSWORD_PROTECTED` | `true` | Enable the login gate |
 | `APP_PASSWORD` | *(required if protected)* | Login password |
 | `SECRET_KEY` | `change-me-in-production` | Signs session cookies — use a long random value in production |
-| `DOWNLOAD_DIR` | `/tmp/ytdl` | Where temp files are stored |
+| `DOWNLOAD_DIR` | `/tmp/lasso` | Where temp files are stored inside the container |
 | `MAX_CONCURRENT_DOWNLOADS` | `2` | Max parallel yt-dlp processes |
 | `FILE_TTL_MINUTES` | `30` | Minutes before files are auto-deleted |
 | `PORT` | `8080` | HTTP listen port |
-
-Generate a secure `SECRET_KEY`:
-
-```bash
-openssl rand -hex 32
-```
 
 ---
 
@@ -110,14 +130,21 @@ openssl rand -hex 32
 If you have [just](https://github.com/casey/just) installed:
 
 ```bash
-just dev          # run dev server with hot reload
-just build        # build Docker image
-just up           # docker compose up -d
-just down         # docker compose down
-just logs         # tail container logs
-just restart      # rebuild + restart containers
-just clean        # remove Python build artefacts
-just clean-docker # remove image and volumes
+just install        # first-time setup: install deps + create .env
+just dev            # run dev server with hot reload
+
+just build          # build Docker image locally
+just run            # build + run a single local container
+
+just up             # pull latest image + docker compose up -d
+just down           # docker compose down
+just logs           # tail container logs
+just restart        # pull latest image + restart containers
+
+just release 1.2.3  # tag v1.2.3 and push — triggers CI to publish the image
+
+just clean          # remove Python build artefacts
+just clean-docker   # remove local Docker image and volumes
 ```
 
 ---
@@ -132,7 +159,7 @@ Full list: [yt-dlp supported sites](https://github.com/yt-dlp/yt-dlp/blob/master
 
 ## Notes
 
-- Temporary files live in `DOWNLOAD_DIR` and are deleted after `FILE_TTL_MINUTES` minutes. The UI reminds you of this.
-- The session dashboard is stored in your browser's `sessionStorage` — it clears when you close the tab.
-- Clipping uses ffmpeg's `-c copy` mode (no re-encode), so it's near-instant for most formats.
-- This tool is intended for personal use. Respect copyright law and terms of service of the sites you download from.
+- Videos are downloaded as H.264/AAC MP4 — natively playable on macOS (QuickLook, QuickTime) and Windows without extra codecs.
+- Clipping uses ffmpeg `-c copy` (no re-encode), so it's near-instant.
+- The session dashboard lives in your browser's `sessionStorage` — it clears when you close the tab.
+- This tool is intended for personal use. Respect copyright law and the terms of service of the sites you download from.
