@@ -14,7 +14,7 @@ RUN useradd -m -u 1000 lasso
 WORKDIR /app
 
 # Install dependencies first (layer cache)
-COPY pyproject.toml uv.lock* ./
+COPY pyproject.toml uv.lock ./
 RUN uv sync --no-dev --frozen --no-editable
 
 # Copy application
