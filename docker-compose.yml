@@ -1,7 +1,6 @@
 services:
   lasso:
-    build: .
-    image: lasso
+    image: forgejo.patilla.es/patillacode/lasso:latest
     ports:
       - "8080:8080"
     env_file:

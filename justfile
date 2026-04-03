@@ -1,39 +1,42 @@
 # lasso — development recipes
 # Requires: just (https://github.com/casey/just)
 
-# Default: list available recipes
+# List available recipes
 default:
     @just --list
 
 # ── Local development ─────────────────────────────────────────────────────────
 
-# Run the dev server with hot reload
-dev:
-    uv run python -m uvicorn app.main:app --reload --port 8080
-
-# First-time setup: install dependencies and create .env from example
+# Install dependencies and initialise .env from example (idempotent)
 install:
     uv sync
     @[ -f .env ] || (cp .env.example .env && echo "Created .env — edit it before running.")
 
-# ── Docker ────────────────────────────────────────────────────────────────────
+# Run the dev server with hot reload on port 8080
+dev:
+    uv run python -m uvicorn app.main:app --reload --port 8080
 
-# Build the Docker image
+# ── Docker (local build) ──────────────────────────────────────────────────────
+
+# Build the Docker image locally
 build:
     docker build -t lasso .
 
-# Run a single container (quick test — reads from .env if present)
+# Build and run a single container from the local image (reads .env)
 run: build
     docker run --rm -p 8080:8080 \
         --env-file .env \
         -v lasso-downloads:/tmp/ytdl \
         lasso
 
-# Start with Docker Compose (detached)
+# ── Docker Compose (published image) ─────────────────────────────────────────
+
+# Pull the latest published image and start in the background
 up:
+    docker compose pull
     docker compose up -d
 
-# Start with Docker Compose (foreground, with live logs)
+# Start in the foreground with live logs (no pull)
 up-fg:
     docker compose up
 
@@ -41,21 +44,30 @@ up-fg:
 down:
     docker compose down
 
-# Tail logs
+# Pull the latest image and restart all containers
+restart:
+    docker compose pull
+    docker compose up -d --force-recreate
+
+# Tail container logs
 logs:
     docker compose logs -f
 
-# Rebuild image and restart
-restart: build
-    docker compose up -d --force-recreate
+# ── Releases ──────────────────────────────────────────────────────────────────
+
+# Tag a new release and push it — triggers CI to publish :latest + :<version>
+# Usage: just release 1.2.3
+release version:
+    git tag v{{ version }}
+    git push origin v{{ version }}
 
 # ── Cleanup ───────────────────────────────────────────────────────────────────
 
-# Remove Python build artefacts
+# Remove Python build artefacts and virtualenv
 clean:
     rm -rf .venv dist build __pycache__ app/__pycache__ **/__pycache__
 
-# Remove Docker image and volumes
+# Remove the local Docker image and all compose volumes
 clean-docker:
     docker compose down -v
     docker rmi lasso 2>/dev/null || true
