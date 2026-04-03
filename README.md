@@ -11,7 +11,7 @@ A self-hosted web UI for downloading videos and audio from YouTube and hundreds 
 - **Clip** — fetch a video, preview it in-browser, set start/end times, download the trimmed clip
 - **Session dashboard** — tracks your downloads for the current session with TTL countdown
 - **Deduplication** — re-submitting the same URL skips re-downloading
-- **Password protection** — optional single-password login gate
+- **Password protection** — optional login gate with multiple named guest passwords, managed via a built-in admin UI
 - **Auto-cleanup** — temporary files removed after a configurable TTL (default 30 min)
 - **Non-root Docker container** — safe to self-host
 
@@ -20,15 +20,17 @@ A self-hosted web UI for downloading videos and audio from YouTube and hundreds 
 ## Quick start (one command)
 
 ```bash
+mkdir -p downloads data && chown 1000:1000 data
 docker run -p 8080:8080 \
-  -e APP_PASSWORD=secret \
+  -e ADMIN_PASSWORD=secret \
   -e SECRET_KEY=$(openssl rand -hex 32) \
   -e DOWNLOAD_DIR=/tmp/lasso \
   -v ./downloads:/tmp/lasso \
+  -v ./data:/app/data \
   forgejo.patilla.es/patillacode/lasso:latest
 ```
 
-Open [http://localhost:8080](http://localhost:8080), log in with the password you set, and start downloading.
+Open [http://localhost:8080](http://localhost:8080), log in with your admin password, then visit `/admin` to add guest passwords.
 
 > No password prompt? Set `PASSWORD_PROTECTED=false` to skip the login gate entirely.
 
@@ -49,7 +51,7 @@ cp .env.example .env
 
 ```env
 PASSWORD_PROTECTED=true
-APP_PASSWORD=your-strong-password-here
+ADMIN_PASSWORD=your-strong-password-here
 SECRET_KEY=run-openssl-rand-hex-32-and-paste-here
 ```
 
@@ -59,13 +61,21 @@ Generate a secure `SECRET_KEY`:
 openssl rand -hex 32
 ```
 
-**3. Start**
+**3. Create the data folder**
+
+```bash
+mkdir -p data && chown 1000:1000 data
+```
+
+The container runs as uid 1000. This folder stores guest passwords (`data/passwords.json`) and persists across restarts via the `./data:/app/data` volume mount in `docker-compose.yml`.
+
+**4. Start**
 
 ```bash
 docker compose up -d
 ```
 
-Open [http://localhost:8080](http://localhost:8080).
+Open [http://localhost:8080](http://localhost:8080). Log in with your `ADMIN_PASSWORD`, then go to `/admin` to add and manage guest passwords.
 
 Downloaded files appear in a `downloads/` folder next to your `docker-compose.yml` — no digging through Docker internals.
 
@@ -128,7 +138,8 @@ just dev       # starts dev server on :8080 with hot reload
 | Variable | Default | Description |
 |---|---|---|
 | `PASSWORD_PROTECTED` | `true` | Enable the login gate |
-| `APP_PASSWORD` | *(required if protected)* | Login password |
+| `ADMIN_PASSWORD` | *(required if protected)* | Admin credential — grants access to `/admin` to manage guest passwords |
+| `PASSWORDS_FILE` | `data/passwords.json` | Path to the guest password store (label → bcrypt hash) |
 | `SECRET_KEY` | `change-me-in-production` | Signs session cookies — use a long random value in production |
 | `DOWNLOAD_DIR` | `/tmp/lasso` | Where temp files are stored inside the container |
 | `MAX_CONCURRENT_DOWNLOADS` | `2` | Max parallel yt-dlp processes |
