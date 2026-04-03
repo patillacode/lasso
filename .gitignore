@@ -13,6 +13,9 @@ build/
 # Downloads (temp files)
 downloads/
 
+# Guest passwords (runtime data, not for version control)
+data/
+
 # Claude Code
 .claude/settings.local.json
 

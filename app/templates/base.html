@@ -10,7 +10,12 @@
 <body>
   <header>
     <a href="/" class="logo">lasso</a>
-    {% block nav_extra %}{% endblock %}
+    <nav style="display:flex;gap:0.5rem;align-items:center;">
+      {% if request.session.get("is_admin") %}
+      <a href="/admin" class="btn-ghost">admin</a>
+      {% endif %}
+      {% block nav_extra %}{% endblock %}
+    </nav>
   </header>
 
   <main>

@@ -419,7 +419,8 @@ button[type="submit"]:disabled, .btn-primary:disabled {
   gap: 0.75rem;
 }
 
-.login-form input[type="password"] {
+.login-form input[type="password"],
+.login-form input[type="text"] {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -431,7 +432,8 @@ button[type="submit"]:disabled, .btn-primary:disabled {
   transition: border-color 0.15s;
 }
 
-.login-form input[type="password"]:focus {
+.login-form input[type="password"]:focus,
+.login-form input[type="text"]:focus {
   border-color: var(--accent);
 }
 

@@ -4,13 +4,22 @@ import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Form, Request, Response
+from fastapi import Depends, FastAPI, Form, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.auth import AuthMiddleware, check_password, login, logout
+from app.auth import (
+    AuthMiddleware,
+    add_password,
+    check_password,
+    delete_password,
+    load_passwords,
+    login,
+    logout,
+    require_admin,
+)
 from app.cleaner import cleanup_loop
 from app.config import get_settings
 from app.downloader import (
@@ -61,8 +70,9 @@ async def login_page(request: Request):
 
 @app.post("/login", response_class=HTMLResponse)
 async def login_post(request: Request, password: str = Form(...)):
-    if check_password(password):
-        login(request)
+    authenticated, is_admin = check_password(password)
+    if authenticated:
+        login(request, is_admin=is_admin)
         return RedirectResponse(url="/", status_code=302)
     return templates.TemplateResponse(request, "login.html", {"error": "Invalid password"})
 
@@ -71,6 +81,48 @@ async def login_post(request: Request, password: str = Form(...)):
 async def logout_post(request: Request):
     logout(request)
     return RedirectResponse(url="/login", status_code=302)
+
+
+@app.get("/admin", response_class=HTMLResponse)
+async def admin_page(request: Request, _=Depends(require_admin)):
+    passwords = load_passwords(settings.passwords_file)
+    return templates.TemplateResponse(
+        request,
+        "admin.html",
+        {"labels": list(passwords.keys()), "ttl_minutes": settings.file_ttl_minutes},
+    )
+
+
+@app.post("/admin/passwords")
+async def admin_add_password(
+    request: Request,
+    label: str = Form(...),
+    password: str = Form(...),
+    _=Depends(require_admin),
+):
+    label = label.strip()
+    if not label or not password:
+        passwords = load_passwords(settings.passwords_file)
+        return templates.TemplateResponse(
+            request,
+            "admin.html",
+            {
+                "labels": list(passwords.keys()),
+                "ttl_minutes": settings.file_ttl_minutes,
+                "error": "Label and password are required.",
+            },
+            status_code=400,
+        )
+    add_password(settings.passwords_file, label, password)
+    return RedirectResponse(url="/admin", status_code=302)
+
+
+@app.delete("/admin/passwords/{label}")
+async def admin_delete_password(label: str, _=Depends(require_admin)):
+    found = delete_password(settings.passwords_file, label)
+    if not found:
+        return JSONResponse({"error": "Label not found"}, status_code=404)
+    return JSONResponse({"ok": True})
 
 
 # ── Main page ─────────────────────────────────────────────────────────────────

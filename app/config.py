@@ -6,7 +6,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     password_protected: bool = True
-    app_password: str = ""
+    admin_password: str = ""
+    passwords_file: str = "data/passwords.json"
     secret_key: str = "change-me-in-production"
     download_dir: str = "/tmp/ytdl"
     max_concurrent_downloads: int = 2

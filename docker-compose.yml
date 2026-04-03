@@ -9,4 +9,7 @@ services:
       # Left side (./downloads) is where files appear on your machine.
       # Right side must match DOWNLOAD_DIR in your .env.
       - ./downloads:/tmp/lasso
+      # Persists guest passwords across container restarts.
+      # Run: mkdir -p data && chown 1000:1000 data (container runs as uid 1000)
+      - ./data:/app/data
     restart: unless-stopped
