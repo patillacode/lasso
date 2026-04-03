@@ -97,6 +97,18 @@ docker volume inspect lasso_downloads
 
 ---
 
+## CI / releases
+
+The Docker image is built and pushed automatically to `forgejo.patilla.es/patillacode/lasso` on every push to `main` (tagged `:latest`) and on every `v*` tag (tagged with the version number).
+
+To cut a release:
+
+```bash
+just release 1.2.3  # tags v1.2.3, pushes — CI publishes the versioned image
+```
+
+---
+
 ## Local development
 
 **Requirements:** Python 3.12+, [uv](https://docs.astral.sh/uv/), ffmpeg
