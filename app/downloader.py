@@ -195,6 +195,11 @@ async def _run_download(job: Job) -> None:
         "postprocessor_hooks": [postprocess_hook],
     }
 
+    if settings.pot_provider_url:
+        base_opts["extractor_args"] = {
+            "youtubepot-bgutilhttp": {"base_url": [settings.pot_provider_url]}
+        }
+
     if job.mode in (Mode.VIDEO, Mode.CLIP):
         opts = {
             **base_opts,
