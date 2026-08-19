@@ -12,6 +12,8 @@ services:
       # Persists guest passwords across container restarts.
       # Run: mkdir -p data && chown 1000:1000 data (container runs as uid 1000)
       - ./data:/app/data
+      # Optional: mount a cookies.txt and set COOKIES_FILE in .env to match.
+      # - ./cookies/youtube.txt:/app/cookies/youtube.txt:ro
     restart: unless-stopped
 
   bgutil:
