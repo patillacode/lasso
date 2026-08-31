@@ -14,7 +14,6 @@ class Settings(BaseSettings):
     file_ttl_minutes: int = 30
     port: int = 8080
     pot_provider_url: str = ""
-    cookies_file: str = ""
 
 
 @lru_cache

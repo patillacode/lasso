@@ -200,9 +200,6 @@ async def _run_download(job: Job) -> None:
             "youtubepot-bgutilhttp": {"base_url": [settings.pot_provider_url]}
         }
 
-    if settings.cookies_file:
-        base_opts["cookiefile"] = settings.cookies_file
-
     if job.mode in (Mode.VIDEO, Mode.CLIP):
         opts = {
             **base_opts,

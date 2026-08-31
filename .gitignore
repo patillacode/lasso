@@ -16,9 +16,6 @@ downloads/
 # Guest passwords (runtime data, not for version control)
 data/
 
-# YouTube cookies (credential, not for version control)
-cookies/
-
 # Claude Code
 .claude/settings.local.json
 
