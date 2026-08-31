@@ -13,7 +13,6 @@ class Settings(BaseSettings):
     max_concurrent_downloads: int = 2
     file_ttl_minutes: int = 30
     port: int = 8080
-    pot_provider_url: str = ""
 
 
 @lru_cache
